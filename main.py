@@ -14,18 +14,39 @@ LINE = (
 )
 
 
+def validate_line(line: str) -> None:
+    """Fail fast if the entry would break any of the bounty gates."""
+    # Length is measured in characters, as the gate specifies.
+    assert 1 <= len(line) <= 140, "gate: 1-140 characters"
+    assert line.strip(), "gate: not only whitespace"
+    # No padding: judges read the raw line, so leading/trailing
+    # whitespace would count against the character budget.
+    assert line == line.strip(), "gate: no leading/trailing whitespace"
+    assert line.endswith("."), "gate: ends with a period"
+    # Exactly one line, with no stray carriage returns or tabs that
+    # could render differently across platforms.
+    assert "\n" not in line, "gate: one line"
+    assert "\r" not in line, "gate: no carriage return"
+    assert "\t" not in line, "gate: no tab characters"
+    assert "  " not in line, "gate: no double spaces"
+
+
 def main() -> None:
-    assert 1 <= len(LINE) <= 140, "gate: 1-140 characters"
-    assert LINE.strip(), "gate: not only whitespace"
-    assert LINE.endswith("."), "gate: ends with a period"
-    assert "\n" not in LINE, "gate: one line"
+    validate_line(LINE)
     out_dir = "/output"
     try:
         os.makedirs(out_dir, exist_ok=True)
     except OSError:
         out_dir = "output"
         os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
+    # newline="\n" pins the line ending so the file is byte-identical
+    # on every platform, not just on Linux.
+    with open(
+        os.path.join(out_dir, "entry.txt"),
+        "w",
+        encoding="utf-8",
+        newline="\n",
+    ) as f:
         f.write(LINE + "\n")
 
 
